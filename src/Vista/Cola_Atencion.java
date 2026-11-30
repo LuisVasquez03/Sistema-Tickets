@@ -18,6 +18,7 @@ public class Cola_Atencion extends javax.swing.JFrame {
     private final Ticket_Servicio ticketServicio;
     private final Pila_historial pilaHistorial;
     private DefaultTableModel modeloTabla;
+    private javax.swing.Timer temporizadorActualizacion;
 
     public Cola_Atencion() {
         initComponents();
@@ -33,6 +34,7 @@ public class Cola_Atencion extends javax.swing.JFrame {
         configurarTabla();
         sincronizarDesdeBD();
         actualizarTabla();
+        iniciarActualizacionAutomatica();
     }
     
     @SuppressWarnings("unchecked")
@@ -53,7 +55,6 @@ public class Cola_Atencion extends javax.swing.JFrame {
         btnBuscar = new javax.swing.JButton();
         jPanel4 = new javax.swing.JPanel();
         btnIniciarAtencion = new javax.swing.JButton();
-        btnActualizar = new javax.swing.JButton();
         btnVerSiguiente = new javax.swing.JButton();
         btnCerrar = new javax.swing.JButton();
         btn_volver = new javax.swing.JButton();
@@ -182,9 +183,6 @@ public class Cola_Atencion extends javax.swing.JFrame {
         btnIniciarAtencion.setText("Iniciar Atención");
         btnIniciarAtencion.addActionListener(this::btnIniciarAtencionActionPerformed);
 
-        btnActualizar.setText("Actualizar");
-        btnActualizar.addActionListener(this::btnActualizarActionPerformed);
-
         btnVerSiguiente.setText("ver siguiente");
         btnVerSiguiente.addActionListener(this::btnVerSiguienteActionPerformed);
 
@@ -201,13 +199,11 @@ public class Cola_Atencion extends javax.swing.JFrame {
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel4Layout.createSequentialGroup()
                 .addGap(15, 15, 15)
                 .addComponent(btn_volver, javax.swing.GroupLayout.PREFERRED_SIZE, 117, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 30, Short.MAX_VALUE)
-                .addComponent(btnActualizar, javax.swing.GroupLayout.PREFERRED_SIZE, 150, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(30, 30, 30)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 145, Short.MAX_VALUE)
                 .addComponent(btnVerSiguiente, javax.swing.GroupLayout.PREFERRED_SIZE, 150, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(30, 30, 30)
+                .addGap(18, 18, 18)
                 .addComponent(btnIniciarAtencion, javax.swing.GroupLayout.PREFERRED_SIZE, 150, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(30, 30, 30)
+                .addGap(107, 107, 107)
                 .addComponent(btnCerrar, javax.swing.GroupLayout.PREFERRED_SIZE, 150, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(15, 15, 15))
         );
@@ -218,7 +214,6 @@ public class Cola_Atencion extends javax.swing.JFrame {
                 .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(btnIniciarAtencion)
                     .addComponent(btnVerSiguiente)
-                    .addComponent(btnActualizar)
                     .addComponent(btnCerrar)
                     .addComponent(btn_volver))
                 .addGap(23, 23, 23))
@@ -260,11 +255,6 @@ public class Cola_Atencion extends javax.swing.JFrame {
         buscarTicket();
     }//GEN-LAST:event_txtCodigoBuscarActionPerformed
 
-    private void btnActualizarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnActualizarActionPerformed
-        sincronizarDesdeBD();
-        actualizarTabla();
-    }//GEN-LAST:event_btnActualizarActionPerformed
-
     private void btnBuscarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBuscarActionPerformed
         buscarTicket();        
     }//GEN-LAST:event_btnBuscarActionPerformed
@@ -274,8 +264,9 @@ public class Cola_Atencion extends javax.swing.JFrame {
     }//GEN-LAST:event_btnCerrarActionPerformed
 
     private void btn_volverActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btn_volverActionPerformed
-        volverAPrincipal();
-        this.dispose();
+    detenerActualizacionAutomatica();
+    volverAPrincipal();
+    dispose();
     }//GEN-LAST:event_btn_volverActionPerformed
    
 public static void main(String args[]) {
@@ -288,8 +279,52 @@ public static void main(String args[]) {
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
         setResizable(false);
+        addWindowListener(
+            new java.awt.event.WindowAdapter() {
+                @Override
+                public void windowClosed(
+                        java.awt.event.WindowEvent evt
+                ) {
+                    detenerActualizacionAutomatica();
+                }
+            }
+    );
     }
 
+    private void iniciarActualizacionAutomatica() {
+    /*
+     * 5000 milisegundos equivalen a 5 segundos.
+     */
+    temporizadorActualizacion
+            = new javax.swing.Timer(
+                    5000,
+                    evento -> actualizarColaAutomaticamente()
+            );
+
+    temporizadorActualizacion.start();
+}
+    
+    private void actualizarColaAutomaticamente() {
+    /*
+     * Solo consulta mientras el frame está abierto
+     * y visible.
+     */
+    if (!isDisplayable() || !isVisible()) {
+        return;
+    }
+
+    sincronizarDesdeBD();
+    actualizarTabla();
+}
+    
+    private void detenerActualizacionAutomatica() {
+    if (temporizadorActualizacion != null
+            && temporizadorActualizacion.isRunning()) {
+
+        temporizadorActualizacion.stop();
+    }
+}
+    
     private void configurarTabla() {
         modeloTabla = new DefaultTableModel(
                 new Object[]{
@@ -316,20 +351,21 @@ public static void main(String args[]) {
 
     private void sincronizarDesdeBD() {
         if (ticketServicio == null || colaAtencion == null) {
-            return;
-        }
-        List<Ticket> pendientesBD = ticketServicio.obtenerTicketsPorEstadoDesdeBD("REGISTRADO");
-        if (pendientesBD != null) {
-            for (Ticket t : pendientesBD) {
-                if (t != null
-                        && t.getNroTicket() != null
-                        && !t.getNroTicket().isBlank()
-                        && "REGISTRADO".equalsIgnoreCase(t.getEstado())
-                        && !colaAtencion.existeCodigo(t.getNroTicket())) {
-                    colaAtencion.encolar(t);
-                }
-            }
-        }
+        return;
+    }
+
+    List<Ticket> pendientesBD
+            = ticketServicio.obtenerTicketsPorEstadoDesdeBD(
+                    "REGISTRADO"
+            );
+
+    if (pendientesBD == null) {
+        return;
+    }
+
+    colaAtencion.cargarTickets(
+            pendientesBD.toArray(new Ticket[0])
+    );
     }
 
     private void actualizarTabla() {
@@ -566,13 +602,13 @@ public static void main(String args[]) {
         );
 
         if (respuesta == JOptionPane.YES_OPTION) {
+            detenerActualizacionAutomatica();
             volverAPrincipal();
             dispose();
         }
     }
     
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JButton btnActualizar;
     private javax.swing.JButton btnBuscar;
     private javax.swing.JButton btnCerrar;
     private javax.swing.JButton btnIniciarAtencion;
