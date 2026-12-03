@@ -12,7 +12,6 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.Color;
 import java.awt.Component;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Map;
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
@@ -28,8 +27,7 @@ public class Cola_Atencion extends javax.swing.JFrame {
     private final Ticket_Servicio ticketServicio;
     private final Pila_historial pilaHistorial;
     private DefaultTableModel modeloTabla;
-    private final Map<String, String> prioridadesTickets
-        = new HashMap<>();
+    private final Map<String, String> prioridadesTickets;
 
     private Ticket[] ticketsOrdenados
         = new Ticket[0]; 
@@ -46,7 +44,8 @@ public class Cola_Atencion extends javax.swing.JFrame {
         colaAtencion = ContextoAplicacion_ArchivoTemporal.getColaAtencion();
         ticketServicio = ContextoAplicacion_ArchivoTemporal.getTicketServicio();
         pilaHistorial = ContextoAplicacion_ArchivoTemporal.getPilaHistorial();
-
+        prioridadesTickets= ContextoAplicacion_ArchivoTemporal.getPrioridadesTickets();
+        
         configurarVentana();
         configurarTabla();
         sincronizarDesdeBD();
