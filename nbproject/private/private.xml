@@ -3,7 +3,11 @@
     <editor-bookmarks xmlns="http://www.netbeans.org/ns/editor-bookmarks/2" lastBookmarkId="0"/>
     <open-files xmlns="http://www.netbeans.org/ns/projectui-open-files/2">
         <group>
-            <file>file:/C:/Users/luisv/OneDrive/Escritorio/Sistema-Tickets/Sistema-Tickets/src/Servicio/Trabajador_servicio.java</file>
+            <file>file:/C:/Users/Usuario/Documents/GitHub/Sistema-Tickets/src/Servicio/Ticket_Servicio.java</file>
+            <file>file:/C:/Users/Usuario/Documents/GitHub/Sistema-Tickets/src/Estructura/Arbol_AVL.java</file>
+            <file>file:/C:/Users/Usuario/Documents/GitHub/Sistema-Tickets/src/Estructura/Cola_Prioridad.java</file>
+            <file>file:/C:/Users/Usuario/Documents/GitHub/Sistema-Tickets/src/Vista/Cola_Atencion.java</file>
+            <file>file:/C:/Users/Usuario/Documents/GitHub/Sistema-Tickets/src/Estructura/Pila_historial.java</file>
         </group>
     </open-files>
 </project-private>

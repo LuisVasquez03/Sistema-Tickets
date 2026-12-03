@@ -9,7 +9,17 @@ import java.util.List;
 import javax.swing.JOptionPane;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
-
+import java.awt.Color;
+import java.awt.Component;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import javax.swing.BorderFactory;
+import javax.swing.ButtonGroup;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JRadioButton;
+import javax.swing.table.DefaultTableCellRenderer;
 public class Cola_Atencion extends javax.swing.JFrame {
 
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(Cola_Atencion.class.getName());
@@ -18,7 +28,14 @@ public class Cola_Atencion extends javax.swing.JFrame {
     private final Ticket_Servicio ticketServicio;
     private final Pila_historial pilaHistorial;
     private DefaultTableModel modeloTabla;
+    private final Map<String, String> prioridadesTickets
+        = new HashMap<>();
+
+    private Ticket[] ticketsOrdenados
+        = new Ticket[0]; 
+    
     private javax.swing.Timer temporizadorActualizacion;
+    private int filaBajoCursor = -1;
 
     public Cola_Atencion() {
         initComponents();
@@ -58,6 +75,7 @@ public class Cola_Atencion extends javax.swing.JFrame {
         btnVerSiguiente = new javax.swing.JButton();
         btnCerrar = new javax.swing.JButton();
         btn_volver = new javax.swing.JButton();
+        btnPrioridad = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
 
@@ -192,18 +210,23 @@ public class Cola_Atencion extends javax.swing.JFrame {
         btn_volver.setText("Volver");
         btn_volver.addActionListener(this::btn_volverActionPerformed);
 
+        btnPrioridad.setText("Prioridad");
+        btnPrioridad.addActionListener(this::btnPrioridadActionPerformed);
+
         javax.swing.GroupLayout jPanel4Layout = new javax.swing.GroupLayout(jPanel4);
         jPanel4.setLayout(jPanel4Layout);
         jPanel4Layout.setHorizontalGroup(
             jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel4Layout.createSequentialGroup()
+            .addGroup(jPanel4Layout.createSequentialGroup()
                 .addGap(15, 15, 15)
                 .addComponent(btn_volver, javax.swing.GroupLayout.PREFERRED_SIZE, 117, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 145, Short.MAX_VALUE)
+                .addGap(65, 65, 65)
                 .addComponent(btnVerSiguiente, javax.swing.GroupLayout.PREFERRED_SIZE, 150, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(18, 18, 18)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(btnPrioridad, javax.swing.GroupLayout.PREFERRED_SIZE, 150, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addComponent(btnIniciarAtencion, javax.swing.GroupLayout.PREFERRED_SIZE, 150, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(107, 107, 107)
+                .addGap(51, 51, 51)
                 .addComponent(btnCerrar, javax.swing.GroupLayout.PREFERRED_SIZE, 150, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(15, 15, 15))
         );
@@ -215,7 +238,8 @@ public class Cola_Atencion extends javax.swing.JFrame {
                     .addComponent(btnIniciarAtencion)
                     .addComponent(btnVerSiguiente)
                     .addComponent(btnCerrar)
-                    .addComponent(btn_volver))
+                    .addComponent(btn_volver)
+                    .addComponent(btnPrioridad))
                 .addGap(23, 23, 23))
         );
 
@@ -268,8 +292,12 @@ public class Cola_Atencion extends javax.swing.JFrame {
     volverAPrincipal();
     dispose();
     }//GEN-LAST:event_btn_volverActionPerformed
+
+    private void btnPrioridadActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPrioridadActionPerformed
+    mostrarVentanaPrioridad();     
+    }//GEN-LAST:event_btnPrioridadActionPerformed
    
-public static void main(String args[]) {
+    public static void main(String args[]) {
     
         java.awt.EventQueue.invokeLater(() -> new Cola_Atencion().setVisible(true));
     }
@@ -326,38 +354,52 @@ public static void main(String args[]) {
 }
     
     private void configurarTabla() {
-        modeloTabla = new DefaultTableModel(
-                new Object[]{
-                    "Posición",
-                    "Nro Ticket",
-                    "ID Cliente",
-                    "ID Vehículo",
-                    "ID Trabajador",
-                    "Estado"
-                },
-                0
+    modeloTabla = new DefaultTableModel(
+            new Object[]{
+                "Posición",
+                "Nro Ticket",
+                "ID Cliente",
+                "ID Vehículo",
+                "ID Trabajador",
+                "Estado",
+                "Prioridad"
+            },
+            0
+    ) {
+        @Override
+        public boolean isCellEditable(
+                int fila,
+                int columna
         ) {
-            @Override
-            public boolean isCellEditable(int fila, int columna) {
-                return false;
-            }
-        };
+            return false;
+        }
+    };
 
-        tblCola.setModel(modeloTabla);
-        tblCola.setRowHeight(27);
-        tblCola.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        tblCola.getTableHeader().setReorderingAllowed(false);
-    }
+    tblCola.setModel(modeloTabla);
+    tblCola.setRowHeight(27);
+
+    tblCola.setSelectionMode(
+            ListSelectionModel.SINGLE_SELECTION
+    );
+
+    tblCola.getTableHeader()
+            .setReorderingAllowed(false);
+
+    configurarColoresPrioridad();
+}
 
     private void sincronizarDesdeBD() {
-        if (ticketServicio == null || colaAtencion == null) {
+    if (ticketServicio == null
+            || colaAtencion == null) {
+
         return;
     }
 
     List<Ticket> pendientesBD
-            = ticketServicio.obtenerTicketsPorEstadoDesdeBD(
-                    "REGISTRADO"
-            );
+            = ticketServicio
+                    .obtenerTicketsPorEstadoDesdeBD(
+                            "REGISTRADO"
+                    );
 
     if (pendientesBD == null) {
         return;
@@ -366,151 +408,712 @@ public static void main(String args[]) {
     colaAtencion.cargarTickets(
             pendientesBD.toArray(new Ticket[0])
     );
-    }
+
+    /*
+     * Conserva prioridades solamente para tickets
+     * que todavía aparecen como REGISTRADO.
+     */
+    prioridadesTickets.keySet().removeIf(
+            codigo -> !colaAtencion.existeCodigo(codigo)
+    );
+}
 
     private void actualizarTabla() {
-        modeloTabla.setRowCount(0);
+    modeloTabla.setRowCount(0);
 
-        if (colaAtencion == null) {
-            actualizarResumen();
-            return;
-        }
-
-        Ticket[] tickets = colaAtencion.obtenerTodos();
-        if (tickets != null) {
-            for (int posicion = 0; posicion < tickets.length; posicion++) {
-                Ticket ticket = tickets[posicion];
-                if (ticket == null) {
-                    continue;
-                }
-
-                modeloTabla.addRow(new Object[]{
-                    posicion + 1,
-                    mostrarTexto(ticket.getNroTicket()),
-                    ticket.getIdCliente(),
-                    ticket.getIdVehiculo(),
-                    ticket.getIdTrabajador(),
-                    mostrarTexto(ticket.getEstado())
-                });
-            }
-        }
-
+    if (colaAtencion == null) {
+        ticketsOrdenados = new Ticket[0];
         actualizarResumen();
+        return;
     }
 
-    private void actualizarResumen() {
-        int cantidad = (colaAtencion != null) ? colaAtencion.getTamano() : 0;
-        lblCantidad.setText("Tickets pendientes: " + cantidad);
+    /*
+     * Obtiene el orden FIFO original desde la cola.
+     */
+    Ticket[] ticketsFIFO = colaAtencion.obtenerTodos();
 
-        Ticket siguiente = (colaAtencion != null) ? colaAtencion.verSiguiente() : null;
+    /*
+     * Reorganiza temporalmente los tickets según
+     * las prioridades Alta, Media y Normal.
+     */
+    ticketsOrdenados = ordenarPorPrioridad(ticketsFIFO);
 
-        if (siguiente == null || siguiente.getNroTicket() == null) {
-            lblSiguiente.setText("Siguiente: no hay tickets");
-        } else {
-            lblSiguiente.setText("Siguiente: " + siguiente.getNroTicket());
+    for (int posicion = 0;
+            posicion < ticketsOrdenados.length;
+            posicion++) {
+
+        Ticket ticket = ticketsOrdenados[posicion];
+
+        if (ticket == null) {
+            continue;
         }
 
-        boolean existenTickets = colaAtencion != null && !colaAtencion.estaVacia();
+        String prioridad = obtenerPrioridad(ticket);
 
-        btnVerSiguiente.setEnabled(existenTickets);
-        btnIniciarAtencion.setEnabled(existenTickets);
+        modeloTabla.addRow(new Object[]{
+            posicion + 1,
+            mostrarTexto(ticket.getNroTicket()),
+            ticket.getIdCliente(),
+            ticket.getIdVehiculo(),
+            ticket.getIdTrabajador(),
+            mostrarTexto(ticket.getEstado()),
+            prioridad
+        });
     }
 
-    private void mostrarSiguiente() {
-        if (colaAtencion == null) {
-            return;
+    actualizarResumen();
+}
+
+    private String obtenerPrioridad(Ticket ticket) {
+    if (ticket == null
+            || ticket.getNroTicket() == null
+            || ticket.getNroTicket().isBlank()) {
+
+        return "Normal";
+    }
+
+    return prioridadesTickets.getOrDefault(
+            ticket.getNroTicket().trim(),
+            "Normal"
+    );
+}
+
+    private Ticket[] ordenarPorPrioridad(Ticket[] ticketsFIFO) {
+    if (ticketsFIFO == null || ticketsFIFO.length == 0) {
+        return new Ticket[0];
+    }
+
+    ArrayList<Ticket> resultado = new ArrayList<>();
+
+    /*
+     * Primero copia todos los tickets conservando
+     * el orden FIFO original.
+     */
+    for (Ticket ticket : ticketsFIFO) {
+        if (ticket != null) {
+            resultado.add(ticket);
         }
-        Ticket siguiente = colaAtencion.verSiguiente();
+    }
 
-        if (siguiente == null) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "No existen tickets pendientes.",
-                    "Cola vacía",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
-            return;
+    /*
+     * Los tickets con prioridad Alta pasan al inicio.
+     * El orden FIFO entre varios tickets Alta se conserva.
+     */
+    int posicionAlta = 0;
+
+    for (Ticket ticket : ticketsFIFO) {
+        if (ticket != null
+                && "Alta".equalsIgnoreCase(
+                        obtenerPrioridad(ticket)
+                )) {
+
+            resultado.remove(ticket);
+            resultado.add(posicionAlta, ticket);
+            posicionAlta++;
+        }
+    }
+
+    /*
+     * Los tickets con prioridad Media avanzan la mitad
+     * de la distancia que les queda hasta el bloque Alta.
+     */
+    for (Ticket ticket : ticketsFIFO) {
+        if (ticket == null
+                || !"Media".equalsIgnoreCase(
+                        obtenerPrioridad(ticket)
+                )) {
+
+            continue;
         }
 
-        String detalle = "Número de ticket: " + mostrarTexto(siguiente.getNroTicket())
-                + "\nID Cliente: " + siguiente.getIdCliente()
-                + "\nID Vehículo: " + siguiente.getIdVehiculo()
-                + "\nID Trabajador: " + siguiente.getIdTrabajador()
-                + "\nEstado: " + mostrarTexto(siguiente.getEstado());
+        int posicionActual = resultado.indexOf(ticket);
 
+        if (posicionActual < 0) {
+            continue;
+        }
+
+        int distanciaAlFrente
+                = posicionActual - posicionAlta;
+
+        int nuevaPosicion
+                = posicionAlta
+                + Math.max(0, distanciaAlFrente / 2);
+
+        resultado.remove(posicionActual);
+
+        if (nuevaPosicion > resultado.size()) {
+            nuevaPosicion = resultado.size();
+        }
+
+        resultado.add(nuevaPosicion, ticket);
+    }
+
+    return resultado.toArray(new Ticket[0]);
+}
+    
+    private void mostrarVentanaPrioridad() {
+    int filaSeleccionada
+            = tblCola.getSelectedRow();
+
+    if (filaSeleccionada < 0) {
         JOptionPane.showMessageDialog(
                 this,
-                detalle,
-                "Siguiente ticket",
+                "Debe seleccionar un ticket de la tabla.",
+                "Ticket no seleccionado",
+                JOptionPane.WARNING_MESSAGE
+        );
+
+        return;
+    }
+
+    int filaModelo
+            = tblCola.convertRowIndexToModel(
+                    filaSeleccionada
+            );
+
+    String nroTicket
+            = String.valueOf(
+                    modeloTabla.getValueAt(
+                            filaModelo,
+                            1
+                    )
+            );
+
+    String codigoLimpio = nroTicket.trim();
+
+    String prioridadActual
+        = prioridadesTickets.getOrDefault(
+                codigoLimpio,
+                "Normal"
+        );
+
+    JPanel panel = new JPanel();
+    panel.setBackground(
+            new Color(18, 17, 17)
+    );
+
+    panel.setBorder(
+            BorderFactory.createEmptyBorder(
+                    15,
+                    20,
+                    15,
+                    20
+            )
+    );
+
+    panel.setLayout(
+            new javax.swing.BoxLayout(
+                    panel,
+                    javax.swing.BoxLayout.Y_AXIS
+            )
+    );
+
+    JLabel titulo = new JLabel(
+            "Seleccione la prioridad de "
+            + nroTicket
+    );
+
+    titulo.setForeground(
+            new Color(188, 139, 42)
+    );
+
+    titulo.setFont(
+            new java.awt.Font(
+                    "Segoe UI",
+                    java.awt.Font.BOLD,
+                    16
+            )
+    );
+
+    JRadioButton rbAlta
+            = crearOpcionPrioridad(
+                    "Alta - pasa al inicio",
+                    new Color(180, 75, 75)
+            );
+
+    JRadioButton rbMedia
+            = crearOpcionPrioridad(
+                    "Media - avanza hasta la mitad",
+                    new Color(205, 180, 75)
+            );
+
+    JRadioButton rbNormal
+            = crearOpcionPrioridad(
+                    "Normal - recupera el orden FIFO",
+                    new Color(80, 155, 95)
+            );
+
+    ButtonGroup grupo = new ButtonGroup();
+    grupo.add(rbAlta);
+    grupo.add(rbMedia);
+    grupo.add(rbNormal);
+
+    if ("Alta".equalsIgnoreCase(
+            prioridadActual
+    )) {
+        rbAlta.setSelected(true);
+
+    } else if ("Media".equalsIgnoreCase(
+            prioridadActual
+    )) {
+        rbMedia.setSelected(true);
+
+    } else {
+        rbNormal.setSelected(true);
+    }
+
+    panel.add(titulo);
+    panel.add(
+            javax.swing.Box.createVerticalStrut(15)
+    );
+    panel.add(rbAlta);
+    panel.add(
+            javax.swing.Box.createVerticalStrut(8)
+    );
+    panel.add(rbMedia);
+    panel.add(
+            javax.swing.Box.createVerticalStrut(8)
+    );
+    panel.add(rbNormal);
+
+    int respuesta
+            = JOptionPane.showConfirmDialog(
+                    this,
+                    panel,
+                    "Cambiar prioridad",
+                    JOptionPane.OK_CANCEL_OPTION,
+                    JOptionPane.PLAIN_MESSAGE
+            );
+
+    if (respuesta != JOptionPane.OK_OPTION) {
+        return;
+    }
+
+    if (rbAlta.isSelected()) {
+    prioridadesTickets.put(
+            codigoLimpio,
+            "Alta"
+    );
+
+    } else if (rbMedia.isSelected()) {
+    prioridadesTickets.put(
+            codigoLimpio,
+            "Media"
+    );
+
+    } else {
+    prioridadesTickets.remove(
+            codigoLimpio
+    );
+    }
+
+    actualizarTabla();
+    seleccionarFila(codigoLimpio);
+    }
+
+
+    private JRadioButton crearOpcionPrioridad(
+        String texto,
+        Color color
+     ) {
+    JRadioButton opcion
+            = new JRadioButton(texto);
+
+    opcion.setOpaque(true);
+    opcion.setBackground(color);
+    opcion.setForeground(Color.WHITE);
+
+    opcion.setBorder(
+            BorderFactory.createEmptyBorder(
+                    8,
+                    10,
+                    8,
+                    10
+            )
+    );
+
+    opcion.setFocusPainted(false);
+
+    return opcion;
+}
+
+    private void configurarColoresPrioridad() {
+
+    DefaultTableCellRenderer renderer
+            = new DefaultTableCellRenderer() {
+
+        @Override
+        public Component getTableCellRendererComponent(
+                javax.swing.JTable table,
+                Object value,
+                boolean isSelected,
+                boolean hasFocus,
+                int row,
+                int column
+        ) {
+            Component componente
+                    = super.getTableCellRendererComponent(
+                            table,
+                            value,
+                            isSelected,
+                            false,
+                            row,
+                            column
+                    );
+
+            componente.setForeground(Color.WHITE);
+
+            /*
+             * El cursor está encima de esta fila.
+             * Se aplica un celeste suave sin bordes,
+             * por lo que las letras no se desplazan.
+             */
+            if (row == filaBajoCursor) {
+                componente.setBackground(
+                        new Color(65, 135, 165)
+                );
+
+                componente.setForeground(Color.WHITE);
+                return componente;
+            }
+
+            /*
+             * Si la fila fue seleccionada con clic,
+             * conserva un celeste un poco más oscuro.
+             */
+            if (isSelected) {
+                componente.setBackground(
+                        new Color(50, 105, 135)
+                );
+
+                componente.setForeground(Color.WHITE);
+                return componente;
+            }
+
+            int filaModelo
+                    = table.convertRowIndexToModel(row);
+
+            String prioridad
+                    = String.valueOf(
+                            table.getModel().getValueAt(
+                                    filaModelo,
+                                    6
+                            )
+                    );
+
+            switch (prioridad.toLowerCase()) {
+                case "alta":
+                    componente.setBackground(
+                            new Color(125, 55, 55)
+                    );
+                    break;
+
+                case "media":
+                    componente.setBackground(
+                            new Color(130, 115, 55)
+                    );
+                    break;
+
+                default:
+                    componente.setBackground(
+                            new Color(55, 105, 65)
+                    );
+                    break;
+            }
+
+            componente.setForeground(Color.WHITE);
+            return componente;
+        }
+    };
+
+    for (int columna = 0;
+            columna < tblCola.getColumnCount();
+            columna++) {
+
+        tblCola.getColumnModel()
+                .getColumn(columna)
+                .setCellRenderer(renderer);
+    }
+
+    /*
+     * Detecta la fila sobre la que se encuentra el cursor.
+     */
+    tblCola.addMouseMotionListener(
+            new java.awt.event.MouseMotionAdapter() {
+
+        @Override
+        public void mouseMoved(
+                java.awt.event.MouseEvent evt
+        ) {
+            int nuevaFila
+                    = tblCola.rowAtPoint(
+                            evt.getPoint()
+                    );
+
+            if (nuevaFila != filaBajoCursor) {
+                filaBajoCursor = nuevaFila;
+                tblCola.repaint();
+            }
+        }
+    });
+
+    /*
+     * Cuando el cursor sale de la tabla,
+     * se restaura el color de prioridad.
+     */
+    tblCola.addMouseListener(
+            new java.awt.event.MouseAdapter() {
+
+        @Override
+        public void mouseExited(
+                java.awt.event.MouseEvent evt
+        ) {
+            filaBajoCursor = -1;
+            tblCola.repaint();
+        }
+    });
+
+    tblCola.setSelectionBackground(
+            new Color(50, 105, 135)
+    );
+
+    tblCola.setSelectionForeground(
+            Color.WHITE
+    );
+}
+
+    private void actualizarResumen() {
+
+    int cantidad = (colaAtencion != null)
+            ? colaAtencion.getTamano()
+            : 0;
+
+    lblCantidad.setText(
+            "Tickets pendientes: " + cantidad
+    );
+
+    /*
+     * Obtiene el primer ticket después de aplicar
+     * las prioridades Alta, Media y Normal.
+     */
+    Ticket siguiente = obtenerSiguienteConPrioridad();
+
+    if (siguiente == null
+            || siguiente.getNroTicket() == null
+            || siguiente.getNroTicket().isBlank()) {
+
+        lblSiguiente.setText(
+                "Siguiente: no hay tickets"
+        );
+
+    } else {
+
+        String prioridad
+                = obtenerPrioridad(siguiente);
+
+        lblSiguiente.setText(
+                "Siguiente: "
+                + siguiente.getNroTicket()
+                + " | Prioridad: "
+                + prioridad
+        );
+    }
+
+    boolean existenTickets
+            = ticketsOrdenados != null
+            && ticketsOrdenados.length > 0;
+
+    btnVerSiguiente.setEnabled(existenTickets);
+    btnIniciarAtencion.setEnabled(existenTickets);
+    btnPrioridad.setEnabled(existenTickets);
+}
+    
+    private Ticket obtenerSiguienteConPrioridad() {
+    if (ticketsOrdenados == null
+            || ticketsOrdenados.length == 0) {
+
+        return null;
+    }
+
+    return ticketsOrdenados[0];
+}
+    
+    private void mostrarSiguiente() {
+    Ticket siguiente = obtenerSiguienteConPrioridad();
+
+    if (siguiente == null) {
+        JOptionPane.showMessageDialog(
+                this,
+                "No existen tickets pendientes.",
+                "Cola vacía",
                 JOptionPane.INFORMATION_MESSAGE
         );
 
-        seleccionarFila(siguiente.getNroTicket());
+        return;
     }
 
+    String prioridad = obtenerPrioridad(siguiente);
+
+    String detalle
+            = "Número de ticket: "
+            + mostrarTexto(siguiente.getNroTicket())
+            + "\nID Cliente: "
+            + siguiente.getIdCliente()
+            + "\nID Vehículo: "
+            + siguiente.getIdVehiculo()
+            + "\nID Trabajador: "
+            + siguiente.getIdTrabajador()
+            + "\nEstado: "
+            + mostrarTexto(siguiente.getEstado())
+            + "\nPrioridad: "
+            + prioridad;
+
+    JOptionPane.showMessageDialog(
+            this,
+            detalle,
+            "Siguiente ticket",
+            JOptionPane.INFORMATION_MESSAGE
+    );
+
+    seleccionarFila(siguiente.getNroTicket());
+}
+
     private void iniciarAtencion() {
-        if (colaAtencion == null || ticketServicio == null) {
-            return;
-        }
-        Ticket siguiente = colaAtencion.verSiguiente();
 
-        if (siguiente == null || siguiente.getNroTicket() == null || siguiente.getNroTicket().isBlank()) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "La cola de atención está vacía.",
-                    "Sin tickets",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
-            return;
-        }
+    if (colaAtencion == null
+            || ticketServicio == null) {
+        return;
+    }
 
-        String codigoObjetivo = siguiente.getNroTicket().trim();
+    /*
+     * Obtiene el primer ticket según el orden visual:
+     * Alta, Media o Normal.
+     */
+    Ticket siguiente = obtenerSiguienteConPrioridad();
 
-        int respuesta = JOptionPane.showConfirmDialog(
-                this,
-                "¿Desea iniciar la atención del ticket " + codigoObjetivo + "?",
-                "Confirmar atención",
-                JOptionPane.YES_NO_OPTION,
-                JOptionPane.QUESTION_MESSAGE
-        );
-
-        if (respuesta != JOptionPane.YES_OPTION) {
-            return;
-        }
-
-        boolean estadoActualizado = ticketServicio.iniciarAtencion(codigoObjetivo);
-
-        if (!estadoActualizado) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "No se pudo cambiar el estado del ticket " + codigoObjetivo + ".",
-                    "Operación rechazada",
-                    JOptionPane.WARNING_MESSAGE
-            );
-            sincronizarDesdeBD();
-            actualizarTabla();
-            return;
-        }
-
-        Ticket atendido = colaAtencion.desencolar();
-        String codigoAtendido = (atendido != null && atendido.getNroTicket() != null && !atendido.getNroTicket().isBlank())
-                ? atendido.getNroTicket().trim()
-                : codigoObjetivo;
-
-        if (pilaHistorial != null) {
-            pilaHistorial.apilar("El ticket " + codigoAtendido + " inició su atención.");
-        }
+    if (siguiente == null
+            || siguiente.getNroTicket() == null
+            || siguiente.getNroTicket().isBlank()) {
 
         JOptionPane.showMessageDialog(
                 this,
-                "El ticket " + codigoAtendido + " pasó a estado En proceso.",
+                "La cola de atención está vacía.",
+                "Sin tickets",
+                JOptionPane.INFORMATION_MESSAGE
+        );
+
+        return;
+    }
+
+    String codigoObjetivo
+            = siguiente.getNroTicket().trim();
+
+    String prioridad
+            = obtenerPrioridad(siguiente);
+
+    int respuesta = JOptionPane.showConfirmDialog(
+            this,
+            "¿Desea iniciar la atención del ticket "
+            + codigoObjetivo
+            + "?\nPrioridad: "
+            + prioridad,
+            "Confirmar atención",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.QUESTION_MESSAGE
+    );
+
+    if (respuesta != JOptionPane.YES_OPTION) {
+        return;
+    }
+
+    /*
+     * Primero actualiza MariaDB:
+     * REGISTRADO -> EN_PROCESO.
+     */
+    boolean estadoActualizado
+            = ticketServicio.iniciarAtencion(
+                    codigoObjetivo
+            );
+
+    if (!estadoActualizado) {
+
+        JOptionPane.showMessageDialog(
+                this,
+                "No se pudo cambiar el estado del ticket "
+                + codigoObjetivo
+                + ".\nEs posible que el estado haya cambiado "
+                + "desde otra ventana.",
+                "Operación rechazada",
+                JOptionPane.WARNING_MESSAGE
+        );
+
+        sincronizarDesdeBD();
+        actualizarTabla();
+        return;
+    }
+
+    /*
+     * Se retira por código porque el ticket con prioridad
+     * puede no estar en el frente FIFO original.
+     */
+    boolean retirado
+            = colaAtencion.retirarPorCodigo(
+                    codigoObjetivo
+            );
+
+    /*
+     * Elimina la prioridad temporal del ticket atendido.
+     */
+    prioridadesTickets.remove(codigoObjetivo);
+
+    /*
+     * Registra el movimiento en la pila compartida.
+     */
+    if (pilaHistorial != null) {
+        pilaHistorial.apilar(
+                "El ticket "
+                + codigoObjetivo
+                + " inició su atención con prioridad "
+                + prioridad
+                + "."
+        );
+    }
+
+    /*
+     * Si no pudo retirarse de la estructura local,
+     * no se revierte el cambio en la BD.
+     * La sincronización reconstruirá correctamente la cola.
+     */
+    if (!retirado) {
+        JOptionPane.showMessageDialog(
+                this,
+                "El estado se actualizó en la base de datos, "
+                + "pero la cola local necesitaba sincronizarse.",
+                "Cola sincronizada",
+                JOptionPane.INFORMATION_MESSAGE
+        );
+    } else {
+        JOptionPane.showMessageDialog(
+                this,
+                "El ticket "
+                + codigoObjetivo
+                + " pasó a estado EN_PROCESO.\n"
+                + "Prioridad atendida: "
+                + prioridad
+                + ".",
                 "Atención iniciada",
                 JOptionPane.INFORMATION_MESSAGE
         );
-
-        actualizarTabla();
     }
 
+    /*
+     * Consulta nuevamente MariaDB y reconstruye la cola
+     * con los tickets que siguen REGISTRADO.
+     */
+    sincronizarDesdeBD();
+    actualizarTabla();
+}
+    
     private void buscarTicket() {
         if (colaAtencion == null) {
             return;
@@ -612,6 +1215,7 @@ public static void main(String args[]) {
     private javax.swing.JButton btnBuscar;
     private javax.swing.JButton btnCerrar;
     private javax.swing.JButton btnIniciarAtencion;
+    private javax.swing.JButton btnPrioridad;
     private javax.swing.JButton btnVerSiguiente;
     private javax.swing.JButton btn_volver;
     private javax.swing.JLabel jLabel4;
