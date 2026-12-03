@@ -478,76 +478,71 @@ public class Cola_Atencion extends javax.swing.JFrame {
 }
 
     private Ticket[] ordenarPorPrioridad(Ticket[] ticketsFIFO) {
-    if (ticketsFIFO == null || ticketsFIFO.length == 0) {
+    if (ticketsFIFO == null
+            || ticketsFIFO.length == 0) {
+
         return new Ticket[0];
     }
 
-    ArrayList<Ticket> resultado = new ArrayList<>();
+    ArrayList<Ticket> resultado
+            = new ArrayList<>();
 
     /*
-     * Primero copia todos los tickets conservando
+     * 1. Agrega primero todos los tickets
+     * con prioridad Alta.
+     *
+     * Entre los tickets Alta se conserva
      * el orden FIFO original.
      */
-    for (Ticket ticket : ticketsFIFO) {
-        if (ticket != null) {
-            resultado.add(ticket);
-        }
-    }
-
-    /*
-     * Los tickets con prioridad Alta pasan al inicio.
-     * El orden FIFO entre varios tickets Alta se conserva.
-     */
-    int posicionAlta = 0;
-
     for (Ticket ticket : ticketsFIFO) {
         if (ticket != null
                 && "Alta".equalsIgnoreCase(
                         obtenerPrioridad(ticket)
                 )) {
 
-            resultado.remove(ticket);
-            resultado.add(posicionAlta, ticket);
-            posicionAlta++;
+            resultado.add(ticket);
         }
     }
 
     /*
-     * Los tickets con prioridad Media avanzan la mitad
-     * de la distancia que les queda hasta el bloque Alta.
+     * 2. Agrega todos los tickets con prioridad Media.
+     *
+     * Quedarán inmediatamente después de los tickets Alta.
+     * Si no hay tickets Alta, los tickets Media ocuparán
+     * el inicio de la cola.
+     *
+     * Entre los tickets Media también se conserva FIFO.
      */
     for (Ticket ticket : ticketsFIFO) {
-        if (ticket == null
-                || !"Media".equalsIgnoreCase(
+        if (ticket != null
+                && "Media".equalsIgnoreCase(
                         obtenerPrioridad(ticket)
                 )) {
 
-            continue;
+            resultado.add(ticket);
         }
-
-        int posicionActual = resultado.indexOf(ticket);
-
-        if (posicionActual < 0) {
-            continue;
-        }
-
-        int distanciaAlFrente
-                = posicionActual - posicionAlta;
-
-        int nuevaPosicion
-                = posicionAlta
-                + Math.max(0, distanciaAlFrente / 2);
-
-        resultado.remove(posicionActual);
-
-        if (nuevaPosicion > resultado.size()) {
-            nuevaPosicion = resultado.size();
-        }
-
-        resultado.add(nuevaPosicion, ticket);
     }
 
-    return resultado.toArray(new Ticket[0]);
+    /*
+     * 3. Agrega al final todos los tickets
+     * con prioridad Normal.
+     *
+     * Entre los tickets normales se mantiene
+     * el orden de llegada FIFO.
+     */
+    for (Ticket ticket : ticketsFIFO) {
+        if (ticket != null
+                && "Normal".equalsIgnoreCase(
+                        obtenerPrioridad(ticket)
+                )) {
+
+            resultado.add(ticket);
+        }
+    }
+
+    return resultado.toArray(
+            new Ticket[0]
+    );
 }
     
     private void mostrarVentanaPrioridad() {
@@ -632,7 +627,7 @@ public class Cola_Atencion extends javax.swing.JFrame {
 
     JRadioButton rbMedia
             = crearOpcionPrioridad(
-                    "Media - avanza hasta la mitad",
+                    "Media - Despues de prioridad Alta",
                     new Color(205, 180, 75)
             );
 
@@ -710,11 +705,7 @@ public class Cola_Atencion extends javax.swing.JFrame {
     seleccionarFila(codigoLimpio);
     }
 
-
-    private JRadioButton crearOpcionPrioridad(
-        String texto,
-        Color color
-     ) {
+    private JRadioButton crearOpcionPrioridad(String texto,Color color) {
     JRadioButton opcion
             = new JRadioButton(texto);
 
